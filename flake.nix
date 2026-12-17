@@ -14,7 +14,10 @@
 
       # Host /etc/fonts survives buildFHSEnv, but host /usr/share/fonts does
       # not. Use store paths for both text fonts and the standard alias rules.
-      darlingFonts = [ pkgs.liberation_ttf pkgs.dejavu_fonts ];
+      darlingFonts = [
+        pkgs.liberation_ttf
+        pkgs.dejavu_fonts
+      ];
       darlingFontsConf = pkgs.makeFontsConf {
         fontDirectories = darlingFonts;
         includes = [
@@ -80,7 +83,7 @@
         libmd
         libcap
         libelf
-        fuse
+        fuse2
         systemdLibs # libudev
         dbus
         libxml2
@@ -146,13 +149,19 @@
         name = "darling-lol-fhs";
         targetPkgs = pkgs: buildDeps;
         # multiArch is disabled; glibc is already in targetPkgs and the FHS base.
-        extraOutputsToInstall = [ "dev" "out" ];
+        extraOutputsToInstall = [
+          "dev"
+          "out"
+        ];
 
         extraBwrapArgs = [
           # The outer user namespace maps subordinate IDs before no_new_privs.
           # These capabilities apply only inside that namespace, not on the host.
-          "--cap-add" "ALL"
-          "--bind-try" (''$'' + ''{DARLING_WORKSPACE}/usr-local'') "/usr-local"
+          "--cap-add"
+          "ALL"
+          "--bind-try"
+          ("$" + "{DARLING_WORKSPACE}/usr-local")
+          "/usr-local"
         ];
 
         extraBuildCommands = ''
@@ -214,9 +223,18 @@
         version = "0.1.0";
         src = pkgs.lib.cleanSourceWith {
           src = ./.;
-          filter = path: type:
-            let name = baseNameOf path; in
-            !(builtins.elem name [ ".git" "build" "__pycache__" "usr-local" "darling-install" ])
+          filter =
+            path: type:
+            let
+              name = baseNameOf path;
+            in
+            !(builtins.elem name [
+              ".git"
+              "build"
+              "__pycache__"
+              "usr-local"
+              "darling-install"
+            ])
             && !(pkgs.lib.hasPrefix "result" name);
         };
 
@@ -225,51 +243,58 @@
         ];
 
         installPhase = ''
-          runHook preInstall
+                    runHook preInstall
 
-          mkdir -p $out/bin $out/share/darling-lol $out/share/icons/hicolor/scalable/apps $out/share/icons/hicolor/128x128/apps $out/share/pixmaps $out/share/applications
-          # "." (not "*") keeps dotfiles such as .gitignore and .github that the
-          # packaging check runs the repository tests against.
-          cp -r . $out/share/darling-lol/
-          cp darling-lol.svg $out/share/icons/hicolor/scalable/apps/darling-launcher.svg
-          cp darling-lol.png $out/share/icons/hicolor/128x128/apps/darling-launcher.png
-          cp darling-lol.png $out/share/pixmaps/darling-launcher.png
-          cp darling-lol.svg $out/share/pixmaps/darling-launcher.svg
+                    mkdir -p $out/bin $out/share/darling-lol $out/share/icons/hicolor/scalable/apps $out/share/icons/hicolor/128x128/apps $out/share/pixmaps $out/share/applications
+                    # "." (not "*") keeps dotfiles such as .gitignore and .github that the
+                    # packaging check runs the repository tests against.
+                    cp -r . $out/share/darling-lol/
+                    cp darling-lol.svg $out/share/icons/hicolor/scalable/apps/darling-launcher.svg
+                    cp darling-lol.png $out/share/icons/hicolor/128x128/apps/darling-launcher.png
+                    cp darling-lol.png $out/share/pixmaps/darling-launcher.png
+                    cp darling-lol.svg $out/share/pixmaps/darling-launcher.svg
 
-          # Install configured launcher
-          substitute ./darling-lol-launcher.sh $out/bin/darling-lol \
-            --replace-fail "@SHARE_DIR@" "$out/share/darling-lol" \
-            --replace-fail "@FHS_BIN@" "${darlingLolFhs}/bin/darling-lol-fhs" \
-            --replace-fail "@UNSHARE_BIN@" "${pkgs.util-linux}/bin/unshare"
-          chmod +x $out/bin/darling-lol
-          wrapProgram $out/bin/darling-lol --prefix PATH : ${pkgs.lib.makeBinPath [ pythonEnv pkgs.coreutils pkgs.util-linux pkgs.gawk ]}
-          ln -s darling-lol $out/bin/darling-launcher
+                    # Install configured launcher
+                    substitute ./darling-lol-launcher.sh $out/bin/darling-lol \
+                      --replace-fail "@SHARE_DIR@" "$out/share/darling-lol" \
+                      --replace-fail "@FHS_BIN@" "${darlingLolFhs}/bin/darling-lol-fhs" \
+                      --replace-fail "@UNSHARE_BIN@" "${pkgs.util-linux}/bin/unshare"
+                    chmod +x $out/bin/darling-lol
+                    wrapProgram $out/bin/darling-lol --prefix PATH : ${
+                      pkgs.lib.makeBinPath [
+                        pythonEnv
+                        pkgs.coreutils
+                        pkgs.util-linux
+                        pkgs.gawk
+                      ]
+                    }
+                    ln -s darling-lol $out/bin/darling-launcher
 
-          makeWrapper $out/bin/darling-lol $out/bin/darling-lol-installer \
-            --add-flags "--installer"
+                    makeWrapper $out/bin/darling-lol $out/bin/darling-lol-installer \
+                      --add-flags "--installer"
 
-          makeWrapper $out/bin/darling-lol $out/bin/darling-lol-shell \
-            --add-flags "--shell"
+                    makeWrapper $out/bin/darling-lol $out/bin/darling-lol-shell \
+                      --add-flags "--shell"
 
-          makeWrapper $out/bin/darling-lol $out/bin/darling-lol-build \
-            --add-flags "./scripts/build.sh"
+                    makeWrapper $out/bin/darling-lol $out/bin/darling-lol-build \
+                      --add-flags "./scripts/build.sh"
 
-          cat << 'DESKTOP_EOF' > $out/share/applications/darling-launcher.desktop
-[Desktop Entry]
-Categories=Game;
-Comment=Unofficial launcher for the macOS game client via Darling
-Exec=darling-launcher
-GenericName=Game
-Icon=darling-launcher
-Keywords=Darling;Launcher;Compatibility;
-Name=Darling Launcher
-StartupWMClass=RiotClientServices
-Terminal=true
-Type=Application
-Version=1.5
-DESKTOP_EOF
+                    cat << 'DESKTOP_EOF' > $out/share/applications/darling-launcher.desktop
+          [Desktop Entry]
+          Categories=Game;
+          Comment=Unofficial launcher for the macOS game client via Darling
+          Exec=darling-launcher
+          GenericName=Game
+          Icon=darling-launcher
+          Keywords=Darling;Launcher;Compatibility;
+          Name=Darling Launcher
+          StartupWMClass=RiotClientServices
+          Terminal=true
+          Type=Application
+          Version=1.5
+          DESKTOP_EOF
 
-          runHook postInstall
+                    runHook postInstall
         '';
 
         meta = with pkgs.lib; {
@@ -282,83 +307,101 @@ DESKTOP_EOF
     in
     {
       checks.${system} = {
-        fonts = pkgs.runCommand "darling-lol-font-tests" {
-          nativeBuildInputs = [ pkgs.fontconfig ];
-        } ''
-          export HOME="$TMPDIR/home with spaces" XDG_CONFIG_HOME="$TMPDIR/config with spaces"
-          export XDG_DATA_HOME="$TMPDIR/data with spaces" XDG_CACHE_HOME="$TMPDIR/cache with spaces"
-          unset FONTCONFIG_PATH FONTCONFIG_SYSROOT
-          export FONTCONFIG_FILE=${darlingFontsConf}
-          mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
-          # Check real font selection with no host or user text fonts available.
-          check_font() {
-            actual=$(fc-match --format '%{family}' "$1")
-            if [ "$actual" != "$2" ]; then
-              echo "Font match for $1: expected $2, got $actual" >&2
-              exit 1
-            fi
-            test -r "$(fc-match --format '%{file}' "$1")"
-          }
-          check_aliases() {
-            check_font sans-serif 'DejaVu Sans'
-            check_font serif 'DejaVu Serif'
-            check_font monospace 'DejaVu Sans Mono'
-            check_font Arial 'Liberation Sans'
-            check_font 'Times New Roman' 'Liberation Serif'
-            check_font 'Courier New' 'Liberation Mono'
-          }
-          check_aliases
-          # Reproduce an icon-only user inventory without host text fonts.
-          cp -R ${pkgs.font-awesome}/share/fonts "$XDG_DATA_HOME/fonts"
-          fc-list --format '%{file}\n' | grep -F "$XDG_DATA_HOME/fonts/"
-          check_aliases
+        fonts =
+          pkgs.runCommand "darling-lol-font-tests"
+            {
+              nativeBuildInputs = [ pkgs.fontconfig ];
+            }
+            ''
+              export HOME="$TMPDIR/home with spaces" XDG_CONFIG_HOME="$TMPDIR/config with spaces"
+              export XDG_DATA_HOME="$TMPDIR/data with spaces" XDG_CACHE_HOME="$TMPDIR/cache with spaces"
+              unset FONTCONFIG_PATH FONTCONFIG_SYSROOT
+              export FONTCONFIG_FILE=${darlingFontsConf}
+              mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
+              # Check real font selection with no host or user text fonts available.
+              check_font() {
+                actual=$(fc-match --format '%{family}' "$1")
+                if [ "$actual" != "$2" ]; then
+                  echo "Font match for $1: expected $2, got $actual" >&2
+                  exit 1
+                fi
+                test -r "$(fc-match --format '%{file}' "$1")"
+              }
+              check_aliases() {
+                check_font sans-serif 'DejaVu Sans'
+                check_font serif 'DejaVu Serif'
+                check_font monospace 'DejaVu Sans Mono'
+                check_font Arial 'Liberation Sans'
+                check_font 'Times New Roman' 'Liberation Serif'
+                check_font 'Courier New' 'Liberation Mono'
+              }
+              check_aliases
+              # Reproduce an icon-only user inventory without host text fonts.
+              cp -R ${pkgs.font-awesome}/share/fonts "$XDG_DATA_HOME/fonts"
+              fc-list --format '%{file}\n' | grep -F "$XDG_DATA_HOME/fonts/"
+              check_aliases
 
-          # Retain custom XDG and legacy fonts as well as user alias rules.
-          chmod u+w "$XDG_DATA_HOME/fonts"
-          mkdir -p "$HOME/.fonts" "$XDG_CONFIG_HOME/fontconfig"
-          cp ${pkgs.liberation_ttf}/share/fonts/truetype/LiberationSans-Regular.ttf "$XDG_DATA_HOME/fonts/user-text.ttf"
-          cp ${pkgs.liberation_ttf}/share/fonts/truetype/LiberationSerif-Regular.ttf "$HOME/.fonts/legacy-text.ttf"
-          fc-list --format '%{file}\n' | grep -Fx "$XDG_DATA_HOME/fonts/user-text.ttf"
-          fc-list --format '%{file}\n' | grep -Fx "$HOME/.fonts/legacy-text.ttf"
-          cat > "$XDG_CONFIG_HOME/fontconfig/fonts.conf" <<'USERCONF_EOF'
-          <fontconfig>
-            <alias>
-              <family>DarlingCompatibilityAlias</family>
-              <prefer><family>Liberation Serif</family></prefer>
-            </alias>
-          </fontconfig>
-          USERCONF_EOF
-          check_font DarlingCompatibilityAlias 'Liberation Serif'
-          touch "$out"
-        '';
+              # Retain custom XDG and legacy fonts as well as user alias rules.
+              chmod u+w "$XDG_DATA_HOME/fonts"
+              mkdir -p "$HOME/.fonts" "$XDG_CONFIG_HOME/fontconfig"
+              cp ${pkgs.liberation_ttf}/share/fonts/truetype/LiberationSans-Regular.ttf "$XDG_DATA_HOME/fonts/user-text.ttf"
+              cp ${pkgs.liberation_ttf}/share/fonts/truetype/LiberationSerif-Regular.ttf "$HOME/.fonts/legacy-text.ttf"
+              fc-list --format '%{file}\n' | grep -Fx "$XDG_DATA_HOME/fonts/user-text.ttf"
+              fc-list --format '%{file}\n' | grep -Fx "$HOME/.fonts/legacy-text.ttf"
+              cat > "$XDG_CONFIG_HOME/fontconfig/fonts.conf" <<'USERCONF_EOF'
+              <fontconfig>
+                <alias>
+                  <family>DarlingCompatibilityAlias</family>
+                  <prefer><family>Liberation Serif</family></prefer>
+                </alias>
+              </fontconfig>
+              USERCONF_EOF
+              check_font DarlingCompatibilityAlias 'Liberation Serif'
+              touch "$out"
+            '';
 
         # runCommandCC provides cc/c++ for the tests that compile host C checks.
-        packaging = pkgs.runCommandCC "darling-lol-packaging-tests" {
-          nativeBuildInputs = [ pythonEnv pkgs.bash pkgs.git pkgs.git-lfs pkgs.coreutils pkgs.util-linux pkgs.gawk pkgs.pkg-config ];
-          buildInputs = [ pkgs.libxml2 pkgs.openssl ];
-        } ''
-          cp -R ${darlingLol}/share/darling-lol source
-          chmod -R u+w source
-          cd source
-          export HOME="$TMPDIR/home" PYTHONDONTWRITEBYTECODE=1
-          # The sandbox has no /etc/ssl; the root-certificate tests read a CA bundle.
-          export SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt
-          mkdir -p "$HOME"
-          # Tests use private stub binaries/repositories, never Darling itself.
-          python3 -m unittest discover -s tests -v
-          python3 scripts/validate.py
-          grep -q '^Terminal=true$' ${darlingLol}/share/applications/darling-launcher.desktop
-          grep -q '^Name=Darling Launcher$' ${darlingLol}/share/applications/darling-launcher.desktop
-          grep -q '^Icon=darling-launcher$' ${darlingLol}/share/applications/darling-launcher.desktop
-          grep -q '^Keywords=Darling;Launcher;Compatibility;$' ${darlingLol}/share/applications/darling-launcher.desktop
-          grep -q '^Categories=Game;$' ${darlingLol}/share/applications/darling-launcher.desktop
-          # Darling derives WM_CLASS from argv[0], so the window class is the
-          # client executable name; this is an interoperability identifier.
-          grep -q '^StartupWMClass=RiotClientServices$' ${darlingLol}/share/applications/darling-launcher.desktop
-          ! grep -qiE '^(Name|Comment|GenericName|Keywords)=.*(League|LoL|Riot|Vanguard|anti-cheat)' ${darlingLol}/share/applications/darling-launcher.desktop
-          test -x ${darlingLol}/bin/darling-launcher
-          touch "$out"
-        '';
+        packaging =
+          pkgs.runCommandCC "darling-lol-packaging-tests"
+            {
+              nativeBuildInputs = [
+                pythonEnv
+                pkgs.bash
+                pkgs.git
+                pkgs.git-lfs
+                pkgs.coreutils
+                pkgs.util-linux
+                pkgs.gawk
+                pkgs.pkg-config
+              ];
+              buildInputs = [
+                pkgs.libxml2
+                pkgs.openssl
+              ];
+            }
+            ''
+              cp -R ${darlingLol}/share/darling-lol source
+              chmod -R u+w source
+              cd source
+              export HOME="$TMPDIR/home" PYTHONDONTWRITEBYTECODE=1
+              # The sandbox has no /etc/ssl; the root-certificate tests read a CA bundle.
+              export SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt
+              mkdir -p "$HOME"
+              # Tests use private stub binaries/repositories, never Darling itself.
+              python3 -m unittest discover -s tests -v
+              python3 scripts/validate.py
+              grep -q '^Terminal=true$' ${darlingLol}/share/applications/darling-launcher.desktop
+              grep -q '^Name=Darling Launcher$' ${darlingLol}/share/applications/darling-launcher.desktop
+              grep -q '^Icon=darling-launcher$' ${darlingLol}/share/applications/darling-launcher.desktop
+              grep -q '^Keywords=Darling;Launcher;Compatibility;$' ${darlingLol}/share/applications/darling-launcher.desktop
+              grep -q '^Categories=Game;$' ${darlingLol}/share/applications/darling-launcher.desktop
+              # Darling derives WM_CLASS from argv[0], so the window class is the
+              # client executable name; this is an interoperability identifier.
+              grep -q '^StartupWMClass=RiotClientServices$' ${darlingLol}/share/applications/darling-launcher.desktop
+              ! grep -qiE '^(Name|Comment|GenericName|Keywords)=.*(League|LoL|Riot|Vanguard|anti-cheat)' ${darlingLol}/share/applications/darling-launcher.desktop
+              test -x ${darlingLol}/bin/darling-launcher
+              touch "$out"
+            '';
       };
 
       packages.${system} = {
