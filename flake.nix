@@ -2,7 +2,7 @@
   description = "Unofficial Darling launcher for the macOS game client on Linux";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/55bfb4d7437bd4e09ab7cba58a43bd68eb310044";
   };
 
   outputs =
